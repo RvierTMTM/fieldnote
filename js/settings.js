@@ -2,7 +2,8 @@
    공개: getSettings(), setSetting(key, value), applySettings()
    항목: fontSize 1|2|3(보통/크게/아주 크게), theme 'auto'|'light'|'dark'(자동=폰 설정 따름, v0.30 기본값), surveyor(실사자 이름),
          guideSeen(첫 실행 안내를 봤는지), admin(관리자 기능 켬 — js/admin.js),
-         themeAuto30(v0.20 '밝게'를 '자동'으로 한 번 바꿨는지) */
+         themeAuto30(v0.20 '밝게'를 '자동'으로 한 번 바꿨는지),
+         mode 'simple'|'normal'(간편 모드·일반 모드, v0.60 — 값이 없으면 앱을 열 때 한 번 묻는다. app.js chooseMode) */
 const KEY = 'fn.settings';
 const DEFAULTS = { fontSize: 1, theme: 'auto', surveyor: '', guideSeen: false };
 

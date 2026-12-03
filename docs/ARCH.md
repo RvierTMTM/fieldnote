@@ -43,6 +43,7 @@ js/corner-detect.js     모서리 자동 찾기(캐니+허프, 라이브러리 �
 js/warp-worker.js       보정 계산 모듈 워커(warp·detect) [SA-D]
 js/screens/common.js    화면 공통(주소 만들기, 현재 위치 줄, 카드, 고르기 목록)
 js/screens/*.js         화면 하나씩: projects, home, site, place, cond, point, device, extra, routes, export, settings, more
+js/screens/simple.js    간편 모드 입력 한 화면(종류·위치·이름·사진·메모 → 일반 모드와 같은 자리에 저장) [v0.60]
 tools/link.html         관리자용 사업 링크·QR 만들기 (tools/link-tool.js, js/qr.js)
 vendor/                 pptxgen.bundle.min.js(PptxGenJS 4.0.1 + JSZip 3.10.1), 라이선스, VERSIONS.txt
 docs/ARCH.md            이 문서
@@ -56,7 +57,7 @@ docs/ARCH.md            이 문서
 |---|---|---|
 | `#/` | 사업 목록 | screens/projects.js |
 | `#/settings` | 화면 설정(글자 크기·바탕·실사자 이름) | screens/settings.js |
-| `#/p/:pid` | 홈(현장 카드) | screens/home.js |
+| `#/p/:pid` | 홈(현장 카드). 간편 모드면 간편 입력(v0.60) | screens/home.js · screens/simple.js |
 | `#/p/:pid/s/:id` | 현장(장소·경로 목록, 현장 정보) | screens/site.js |
 | `#/p/:pid/pl/:id` | 장소 | screens/place.js |
 | `#/p/:pid/cd/:id` | NW공사(예전 이름 공사 조건, id = 장소 id) | screens/cond.js |
@@ -550,3 +551,28 @@ docs/ARCH.md            이 문서
 - **다시 받기**(store.receiveProject): 이미 있는 실사에 링크를 다시 받으면 실사명이 다를 때 링크 쪽 이름으로, 링크에 기간이 있고 다를 때 링크 쪽 기간으로 바꾼다. 링크에 기간이 없으면(앱에서 만든 실사) 기간은 그대로 둔다(지우려는 건지 원래 없는 건지 구분 못 함). 반환에 renamedFrom·periodChanged.
 - 알림(receive.js): "실사명 변경: 옛 → 새", "기간 변경" 줄을 더한다. 실사자가 직접 바꾼 실사명은 배포자가 다시 보내면 덮어써진다(리버 결정).
 - 배포 화면은 실사 정보를 그때 읽어 링크를 만들므로 따로 고칠 것 없음.
+
+## 22. v0.60 — 간편 모드 (screens/simple.js, app.js, settings.js, photo-slot.js, screens/projects.js, index.html, css/app.css)
+리버님 지시: 실제 사용자들이 "뭐가 뭔지 모르겠다"고 함 → 사진 찍고 종류·위치만 적는 간편 모드. 정보가 적을 뿐, 미리보기·PPTX 는 지금 그대로.
+- **모드**: `settings.mode` = `'simple'|'normal'`. 값이 없으면 앱을 열 때 한 번 묻는다(app.js chooseMode — 큰 버튼 두 개, 닫으면 일반 모드). 사용 안내 4장은 일반 모드일 때만 띄운다.
+- **모드 전환**: 화면 위 [모드 전환](#mode, 늘 보임) → "화면이 ○○ 모드로 변경됩니다." [취소] [변경]. 실사 안이면 그 실사 첫 화면으로 간다.
+- **데이터는 하나**: `#/p/:pid` 가 모드에 따라 홈(home.js) 또는 간편 입력(simple.js)을 그릴 뿐, 저장 모양·자리는 일반 모드와 같다. pptx-build·slide-preview·export 는 손대지 않았다.
+- **간편 입력 한 화면**: ① 종류(장소(위치)·랙·장비·경로·추가 사진) ② 위치 ③ 이름 ④ 사진 ⑤ 메모 → [저장]. 회색 예시 글(placeholder)은 종류마다 바뀐다. 위치·랙은 이미 있는 것을 버튼으로 고를 수 있다.
+
+| 종류 | 저장되는 자리 |
+|---|---|
+| 장소(위치) | 장소(같은 이름이면 그 장소, 없으면 새로) · 사진 `overview` · 메모 |
+| 랙 | 그 장소의 설치 지점(form `랙`, 같은 이름이면 그 랙. 이름을 비우면 `R-01`식) · 사진 `front`/`rear`(한 장, 이미 있으면 `closeup` 으로)/`closeup` · 메모 |
+| 장비 | 그 장소의 "어느 랙" 설치 지점(없으면 만든다 — 적은 글이 설치 형태 목록(천장·벽면 등)에 있으면 그 형태, 아니면 랙) 아래 장비 · 사진 `closeup` |
+| 경로 | 현장의 경로: 출발 = 위치(장소 ref), 도착 = 적은 글(같은 이름 장소가 있으면 ref) · 사진 `path` · 메모 |
+| 추가 사진 | 그 장소의 자유 추가(꼬리표 = 적은 글) · 사진 `photo` · 메모 |
+
+- 장비 종류: 적은 글이 `DEVICE_KINDS` 와 같으면 그 종류, 글 안에 들어 있으면(예 "스위치 1") 그 종류 + 메모 첫 줄에 적은 글, 없으면 `기타` + 메모 첫 줄.
+- 현장: 하나면 그 현장, 여러 개면 맨 위에서 고른다, 없으면 실사명으로 하나 만든다.
+- 메모는 기존 메모 아래 줄에 덧붙인다.
+- **임시 사진 칸**: 저장 전 사진은 `ownerPath = 실사id + '/~simple'`, slot `front`·`rear`·`etc` 에 둔다(노드가 아직 없으므로). 저장할 때 `store.putPhoto` 로 ownerPath·slot·order 만 바꿔 옮긴다. 찍는 도중 크롬이 화면을 새로 열어도 남는다. 저장하지 않고 남은 사진은 내보내기에서 "기타 사진"(`사진/기타/`)으로 나간다.
+- 적던 글은 localStorage `fn.simple`(실사마다). 저장 뒤 종류·위치·현장·마지막 랙은 남기고 이름·메모만 비운다.
+- 간편 모드에서는 찍은 직후 보정 창을 띄우지 않는다(`photoSlot` `correct:false`). 보정은 일반 모드 사진 메뉴에서.
+- 간편 모드일 때: 아래 큰 메뉴에서 "케이블 경로"를 빼고 "홈"을 "간편 입력"으로, 실사 선택 화면의 자료복구·실사샘플 버튼을 뺀다(더보기에 같은 항목).
+- 검사(2026-12-04): 문법 검사 + 헤드리스 크롬(390×844)으로 처음 모드 고르기 → 종류 5개 저장 → 저장 자리(노드·사진 칸) 확인 → 장표 미리보기 7장 → 모드 전환 [취소]·[변경]. 사진은 갤러리 고르기로 그림 파일을 넣었다. 실제 폰 카메라 촬영·PPTX 내려받기는 확인 전.
+- 임시로 정한 것(리버 확인 필요): 장비 종류 맞추는 규칙, 랙 이름을 비웠을 때 `R-01`식, 현장이 없을 때 실사명으로 만드는 것, 처음 모드 창을 닫으면 일반 모드.

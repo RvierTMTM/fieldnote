@@ -50,12 +50,12 @@ export async function render(ctx) {
     ctx.go(P(p.id));
   }));
   body.push(h('button', { type: 'button', class: 'btn sub', onclick: () => pasteLink(ctx) }, '실사 링크 붙여 넣기'));
-  body.push(importButton(ctx, '자료복구'), sampleButton(),
+  if (getSettings().mode !== 'simple') body.push(importButton(ctx, '자료복구'), sampleButton(),      // 간편 모드(v0.60)에서는 뺀다 — 더보기에 같은 항목이 있다
     h('p', { class: 'hint' }, '내보낸 zip 파일(또는 기록 파일)을 골라 실사 기록을 되살립니다. 실사샘플은 드라이브에서 받은 뒤 자료복구로 엽니다.'));
   const install = installButton();
   if (install) body.push(install);
 
-  return { title: '실사 선택', sub: getSettings().surveyor || '', brand: true, menu: null, crumbs: null, body };
+  return { title: '실사 선택', sub: [getSettings().mode === 'simple' ? '간편 모드' : '', getSettings().surveyor].filter(Boolean).join(' · '), brand: true, menu: null, crumbs: null, body };
 }
 
 /** 실사 링크 붙여 넣기(v0.40): 링크를 열 수 없는 곳(아이폰 사파리 홈 화면 앱 등)에서 복사한 링크로 받는다 */

@@ -1,7 +1,8 @@
 /* photo-slot.js — 사진 칸
    공개:
      photoSlot(opts) → HTMLElement
-       opts: { projectId, ownerPath, slot, label, multi=true, hint, warnEmpty, onChange }
+       opts: { projectId, ownerPath, slot, label, multi=true, hint, warnEmpty, onChange, correct=true }
+       · correct=false 면 찍은 직후 보정 창을 띄우지 않는다(간편 모드, v0.60). 사진 메뉴의 "보정 다시 하기"는 그대로.
        · ownerPath: 사진이 달리는 노드의 path, slot: 칸 이름(docs/ARCH.md 의 사진 칸 표)
        · multi=false 는 한 장짜리 고정 칸(랙 전면 전체·후면 전체 등). 사진이 있으면 추가 버튼이 사라진다.
        · 사진이 늘거나 줄거나 바뀌면 onChange() 를 부르고, 칸 요소에서 'photos-changed' 이벤트(bubbles)를 낸다.
@@ -57,7 +58,7 @@ function errText(e) {
 }
 
 export function photoSlot(opts) {
-  const { projectId, ownerPath, slot, label, multi = true, hint, warnEmpty = false, onChange } = opts;
+  const { projectId, ownerPath, slot, label, multi = true, hint, warnEmpty = false, onChange, correct = true } = opts;
   const wrap = h('div', { class: 'pslot', 'data-slot': slot });
   let busy = false;
 
@@ -89,7 +90,7 @@ export function photoSlot(opts) {
       busy = false;
     }
     await changed();
-    if (camera && added.length) {
+    if (camera && added.length && correct) {
       if (await openCorrector(added[0].id)) await changed();      // 현장 자동 보정 제안(✕ = 건너뛰기)
     }
   }

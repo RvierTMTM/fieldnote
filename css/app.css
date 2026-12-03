@@ -434,3 +434,16 @@ a.hint{display:flex;align-items:center;min-height:2.75rem}
 /* 실사정보 배포: QR은 흰 판 위에(검은 바탕에서도 스캐너가 읽게) */
 .dist-qr{background:#fff;padding:.75rem;display:flex;justify-content:center}
 .dist-qr svg{width:100%;max-width:22rem;height:auto;display:block}
+/* v0.60 간편 모드: 위 [모드 전환] 버튼 · 처음 모드 고르기 · 간편 입력 화면(js/screens/simple.js) */
+.more.mode{padding:0 .6rem}
+.amenu a[hidden]{display:none}
+.gd .modepick{flex-direction:column;gap:.15rem;min-height:5.5rem;margin-top:.9rem;padding:.9rem .75rem}
+.gd .modepick b{font-size:var(--fs-t);font-weight:700}
+.gd .modepick i{font-style:normal;font-size:var(--fs-s);opacity:.85}
+.smp .fi{margin-bottom:var(--gap)}
+.smp>.sec{margin-top:.9rem}
+.smp-kind .chip{flex:1 1 auto;min-height:3.25rem;font-size:var(--fs-b)}
+.smp-pick{margin-top:.5rem}
+.smp-save{min-height:3.5rem;font-size:var(--fs-t);margin-top:.75rem;width:100%}
+.smp-hint{text-align:center;margin-top:.5rem}
+.foot .two{margin-top:.6rem}

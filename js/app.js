@@ -10,8 +10,9 @@
      기록은 브라우저마다 따로 저장되므로, 카톡 안에서 받으면 홈 화면 앱(크롬)에는 새 실사가 보이지 않는다.
      v0.36: 아이폰이면 "사파리나 크롬에서 열어 주세요"(카톡 바깥 열기는 기본 브라우저로 간다 — 추측, 실기기 확인 안 됨).
      v0.35: 앱 주소만 열어도(실사 링크가 아니어도) 앱 안 브라우저면 같은 안내를 먼저 띄운다(boot). 카톡 [크롬으로 열기]는 실기기 확인됨(v0.34).
+   · v0.60: 간편 모드 · 일반 모드(아래 "간편 모드 · 일반 모드" 절). #/p/:pid 는 모드에 따라 간편 입력 또는 홈.
    라우트 목록은 아래 addRoute 줄과 docs/ARCH.md 를 본다. */
-import { h, alertDialog, promptText, fitText, fitPending, openOverlay, closeOverlay, toast, closeX, copyText } from './ui.js';
+import { h, alertDialog, confirmDialog, promptText, fitText, fitPending, openOverlay, closeOverlay, toast, closeX, copyText } from './ui.js';
 import { addRoute, setApply, setLinkHandler, onBeforeRender, startRouter, go, refresh } from './router.js';
 import { applySettings, getSettings, setSetting } from './settings.js';
 import { flushPending } from './form.js';
@@ -27,6 +28,7 @@ import { editProjectFlow } from './project-edit.js';
 import { P } from './screens/common.js';
 import * as projects from './screens/projects.js';
 import * as home from './screens/home.js';
+import * as simple from './screens/simple.js';
 import * as site from './screens/site.js';
 import * as place from './screens/place.js';
 import * as cond from './screens/cond.js';
@@ -42,6 +44,7 @@ import { updateSideNav } from './sidenav.js';
 import { APP_VERSION } from './version.js';
 
 const $ = (id) => document.getElementById(id);
+const isSimple = () => getSettings().mode === 'simple';
 let current = null;        // 지금 화면 객체
 let booted = false;
 let pendingNotice = null;  // 사업 링크를 받은 결과 알림
@@ -51,7 +54,7 @@ addRoute('/', projects.render);                    // 사업 목록
 addRoute('/settings', settingsScreen.render);      // 화면 설정
 addRoute('/distribute-app', distribute.renderApp); // 앱만 보내기(관리자, v0.35)
 addRoute('/distribute-pc', distribute.renderPc);   // PC에서 만들기 주소 보내기(관리자, v0.42)
-addRoute('/p/:pid', home.render);                  // 홈(현장 카드)
+addRoute('/p/:pid', (ctx) => (isSimple() ? simple.render(ctx) : home.render(ctx)));   // 홈(현장 카드) — 간편 모드면 간편 입력(v0.60)
 addRoute('/p/:pid/s/:id', site.render);            // 현장(장소·경로 목록)
 addRoute('/p/:pid/pl/:id', place.render);          // 장소
 addRoute('/p/:pid/cd/:id', cond.render);           // NW공사(장소마다, 예전 이름 공사 조건)
@@ -138,6 +141,8 @@ function applyScreen(screen, { keepScroll }) {
   const hasMenu = !!(s.menu && s.projectId);
   menu.hidden = !hasMenu;
   $('app').classList.toggle('has-menu', hasMenu);
+  $('m-routes').hidden = isSimple();                  // 간편 모드: 아래 메뉴에서 케이블 경로(일반 모드 화면)는 뺀다
+  $('m-home').textContent = isSimple() ? '간편 입력' : '홈';
   if (hasMenu) {
     $('m-home').href = P(s.projectId);
     $('m-routes').href = P(s.projectId) + '/routes';
@@ -277,6 +282,40 @@ function watchUpdates(reg) {
   document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update().catch(() => {}); });
 }
 
+/* ── 간편 모드 · 일반 모드 (v0.60) ─────────────────────────
+   · 처음 한 번(settings.mode 가 없을 때) 큰 버튼 두 개로 묻고 기억한다. 닫기(✕·뒤로 가기)는 일반 모드.
+   · 화면 위 [모드 전환](#mode)은 늘 보인다. 누르면 "화면이 ○○ 모드로 변경됩니다." [취소] [변경].
+     바꾸면 실사 안에서는 그 실사의 첫 화면(간편 입력 또는 홈)으로, 실사 밖에서는 지금 화면을 다시 그린다.
+   · 데이터는 하나다. 모드는 화면만 바꾼다(간편 모드 = js/screens/simple.js). */
+const MODE_NAME = { simple: '간편 모드', normal: '일반 모드' };
+
+function chooseMode() {
+  return new Promise((resolve) => {
+    let picked = 'normal';
+    const btn = (mode, sub) => h('button', { type: 'button', class: 'btn modepick' + (mode === 'simple' ? ' pri' : ' sub'), onclick: () => { picked = mode; closeOverlay(); } },
+      h('b', null, MODE_NAME[mode]), h('i', null, sub));
+    const box = h('div', { class: 'gd', role: 'dialog', 'aria-modal': 'true', 'aria-label': '모드 고르기' },
+      h('h3', null, '어떻게 입력할까요?'),
+      h('p', null, '나중에 화면 위 [모드 전환]으로 언제든 바꿀 수 있습니다.'),
+      btn('simple', '사진 찍고 종류 · 위치만 적기'),
+      btn('normal', '항목별로 자세히 입력'),
+      h('div', { class: 'sp' }));
+    openOverlay(box, { kind: 'full', onClose: () => { setSetting('mode', picked); resolve(picked); } });
+  });
+}
+
+async function switchMode() {
+  const next = isSimple() ? 'normal' : 'simple';
+  const ok = await confirmDialog({ title: '모드 전환', body: '화면이 ' + MODE_NAME[next] + '로 변경됩니다.', ok: '변경', cancel: '취소' });
+  if (!ok) return;
+  await flushPending().catch((e) => console.error(e));
+  setSetting('mode', next);
+  const pid = current && current.projectId;
+  if (pid) await go(P(pid)); else await refresh();
+  toast(MODE_NAME[next] + '입니다.');
+  if (next === 'normal' && !getSettings().guideSeen) await showGuide();
+}
+
 /* ── 시작 ─────────────────────────────────────────────── */
 async function boot() {
   applySettings();
@@ -286,6 +325,7 @@ async function boot() {
   onBeforeRender(flushPending);
   onBeforeRender(releaseUrls);
   $('more').addEventListener('click', () => openMore(current, { go, refresh }));
+  $('mode').addEventListener('click', switchMode);
   $('ver').textContent = APP_VERSION;
   $('verupd').addEventListener('click', applyUpdate);
   $('m-routes').textContent = '케이블 경로';
@@ -308,7 +348,8 @@ async function boot() {
   if (!(location.hash || '').startsWith('#p=')) await inAppGate();   // v0.35: 앱 주소만 연 경우도 안내(실사 링크는 handleLink 에서)
   await startRouter();
 
-  if (!getSettings().guideSeen) await showGuide();
+  if (!getSettings().mode) { if (await chooseMode() === 'simple') await refresh(); }   // v0.60: 처음 한 번 묻는다
+  if (!isSimple() && !getSettings().guideSeen) await showGuide();                       // 사용 안내는 일반 모드 화면 설명이라 간편 모드에서는 띄우지 않는다
   if (!getSettings().surveyor) {
     const name = await promptText({
       title: '실사자 이름',
