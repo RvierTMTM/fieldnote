@@ -1,7 +1,7 @@
 /* screens/simple.js — 간편 모드 입력(한 화면)   라우트: #/p/:pid (화면 설정 mode 가 'simple' 일 때 홈 대신 — app.js)
    공개: render(ctx)
    · 종류 → 위치 → 이름 → 사진 → 메모 → [저장]. 저장하면 일반 모드와 같은 자리에 같은 모양으로 들어간다(미리보기·PPT 그대로).
-       장소(위치)  → 장소(이름이 같으면 그 장소) + 전경(overview)
+       장소/현장  → 장소(이름이 같으면 그 장소) + 전경(overview)
        랙          → 그 장소의 설치 지점(설치 형태 '랙', 이름이 같으면 그 랙) + 전면(front)·후면(rear)·그 외(closeup)
        장비        → 그 장소의 "어느 랙"(없으면 만든다) 아래 장비 + 근접(closeup)
        경로        → 현장의 케이블 경로(출발 = 위치, 도착 = 적은 글 — 같은 이름 장소가 있으면 그 장소) + 경로 사진(path)
@@ -20,7 +20,7 @@ import { P, load, dayText, today } from './common.js';
 
 const KEY = 'fn.simple';
 const KINDS = [
-  { v: 'place', label: '장소(위치)', memo: '예: 출입 시 담당자 동행' },
+  { v: 'place', label: '장소/현장', memo: '예: 출입 시 담당자 동행' },
   { v: 'rack', label: '랙', name: '랙 이름', ph: '예: 랙 1', memo: '예: 후면 케이블 정리 안 됨' },
   { v: 'device', label: '장비', name: '장비', ph: '예: 스위치', memo: '예: 전원 꺼져 있음' },
   { v: 'route', label: '경로', name: '도착 위치', ph: '예: B동 1F 통신실', memo: '예: 천장 속으로 약 30m' },
